@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Realme 8 (RMX3085, "nashc"), MediaTek Helio G95 (MT6785).
+ *
+ * First bring-up tree: SoC, PMIC (MT6359), UFS, USB peripheral, keys and
+ * microSD. Display, touch, GPU, charger (MT6360), sensors and Wi-Fi come
+ * later. The board follows the MediaTek reference design like the Xiaomi
+ * Redmi Note 8 Pro (begonia), so the PMIC rails and pins below are taken
+ * from mt6785-xiaomi-begonia-common.dtsi and checked against the phone's
+ * stock device tree and overlay (RMX3085_11.F.14).
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+#include "mt6785.dtsi"
+#include "mt6359.dtsi"
+
+/ {
+	model = "Realme 8";
+	compatible = "realme,rmx3085", "mediatek,mt6785";
+	chassis-type = "handset";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* needed by Little Kernel */
+		bootargs = "";
+		stdout-path = "serial0:921600n8";
+	};
+
+	/* needed by Little Kernel */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+	};
+
+	/* needed by Little Kernel */
+	scp {
+		compatible = "mediatek,scp";
+	};
+
+	volume_buttons: volume-buttons {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&volume_button_pins>;
+
+		/* stock overlay: kpd_volume_down on EINT 60 */
+		button-volume-down {
+			label = "Volume Down";
+			linux,code = <KEY_VOLUMEDOWN>;
+			debounce-interval = <100>;
+			gpios = <&pio 60 GPIO_ACTIVE_LOW>;
+		};
+
+		button-volume-up {
+			label = "Volume Up";
+			linux,code = <KEY_VOLUMEUP>;
+			debounce-interval = <100>;
+			gpios = <&pio 59 GPIO_ACTIVE_LOW>;
+		};
+	};
+};
+
+&cci {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu0 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu1 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu2 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu3 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu4 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu5 {
+	proc-supply = <&mt6359_vproc2_buck_reg>;
+};
+
+&cpu6 {
+	proc-supply = <&mt6359_vproc1_buck_reg>;
+};
+
+&cpu7 {
+	proc-supply = <&mt6359_vproc1_buck_reg>;
+};
+
+&mt6359_vcore_buck_reg {
+	regulator-always-on;
+};
+
+&mt6359_vproc1_buck_reg {
+	regulator-name = "vproc_b";
+	regulator-always-on;
+};
+
+&mt6359_vproc2_buck_reg {
+	regulator-name = "vproc_l";
+	regulator-always-on;
+};
+
+&mt6359_vsram_others_ldo_reg {
+	regulator-name = "vsram_core";
+	regulator-always-on;
+};
+
+&pio {
+	volume_button_pins: volume-button-pins {
+		pins-volume {
+			pinmux = <PINMUX_GPIO59__FUNC_KPCOL0>,
+				 <PINMUX_GPIO60__FUNC_KPCOL1>;
+			input-enable;
+		};
+	};
+};
+
+&pmic {
+	interrupts-extended = <&pio 193 IRQ_TYPE_LEVEL_HIGH>;
+
+	keys {
+		compatible = "mediatek,mt6359-keys";
+
+		power {
+			linux,keycodes = <KEY_POWER>;
+			wakeup-source;
+		};
+	};
+};
+
+/* USB as a device only (USB networking to the computer) until the MT6360
+ * Type-C controller is described. */
+&ssusb {
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+	vusb33-supply = <&mt6359_vusb_ldo_reg>;
+	status = "okay";
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&ufshci {
+	mediatek,ufs-disable-mcq;
+	mediatek,ufs-support-va09;
+
+	va09-supply = <&mt6359_va09_ldo_reg>;
+	vcc-supply = <&mt6359_vemc_ldo_reg>;
+	vccq2-supply = <&mt6359_vufs_ldo_reg>;
+
+	status = "okay";
+};
+
+&ufsphy {
+	status = "okay";
+};

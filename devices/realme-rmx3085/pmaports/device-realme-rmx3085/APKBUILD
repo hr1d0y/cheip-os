@@ -1,0 +1,36 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Based on device-xiaomi-begonia (same SoC and bootloader family).
+maintainer="hr1d0y"
+pkgname=device-realme-rmx3085
+pkgdesc="Realme 8"
+pkgver=1
+pkgrel=0
+url="https://github.com/hr1d0y/cheip-os"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	linux-postmarketos-mediatek-mt6785
+	mkbootimg
+	postmarketos-base
+"
+makedepends="android-tools devicepkg-dev dtc"
+source="deviceinfo kernel-cmdline.conf modules-initfs"
+
+build() {
+	devicepkg_build $startdir $pkgname
+
+	# MediaTek lk applies a DT overlay over the kernel's dtb: give it an
+	# empty one so the stock Realme overlay is never merged into ours
+	mkdir -p "$builddir"
+	echo '/dts-v1/;/{};' | dtc -I dts -O dtb -o "$builddir/empty.dtb"
+	mkdtboimg create "$builddir/empty.dtbo" "$builddir/empty.dtb"
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 "$builddir/empty.dtbo" "$pkgdir/boot/empty.dtbo"
+}
+
+sha512sums="SKIP"

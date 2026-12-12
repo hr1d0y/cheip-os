@@ -1,0 +1,85 @@
+# Realme 8 bring-up (fork only, not for upstream): plain postmarketOS
+# (console, no Cheip OS yet) with the mainline MT6785 kernel and the
+# Realme 8 device tree from devices/realme-rmx3085. Gives boot.img and the
+# system image as artifacts, to flash with mtkclient.
+name: RMX3085 bring-up
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [realme-rmx3085]
+    paths:
+      - "devices/realme-rmx3085/**"
+      - ".github/workflows/rmx3085-bringup.yml"
+
+permissions:
+  contents: read
+
+env:
+  PMDEV: realme-rmx3085
+  # first password of user "user"; console only, change it on the phone
+  PMOS_PASSWORD: "147147"
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pmbootstrap
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git openssl python3 kpartx xz-utils
+          git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          mkdir -p "$HOME/.local/bin"
+          ln -s "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          sudo modprobe loop || true
+          yes "" | pmbootstrap init || true
+          pmbootstrap config user user
+          pmbootstrap config hostname rmx3085
+          echo "WORK=$(pmbootstrap config work)" >> "$GITHUB_ENV"
+          echo "APORTS=$(pmbootstrap config aports)" >> "$GITHUB_ENV"
+
+      - name: Kernel and device package
+        run: |
+          sh devices/realme-rmx3085/build.sh || { tail -n 200 "$WORK/log.txt"; exit 1; }
+
+      - name: Device tree check
+        run: |
+          set -x
+          apk=$(find "$WORK/packages" -name 'linux-postmarketos-mediatek-mt6785-*.apk' | head -n1)
+          mkdir -p /tmp/k && tar -xzf "$apk" -C /tmp/k 2>/dev/null || true
+          ls -la /tmp/k/boot/dtbs/mediatek/ | grep 6785
+          sudo apt-get install -y -qq device-tree-compiler
+          dtc -I dtb -O dts /tmp/k/boot/dtbs/mediatek/mt6785-realme-rmx3085.dtb | head -n 40
+
+      - name: Image
+        run: |
+          set -x
+          pmbootstrap config device "$PMDEV" || { tail -n 60 "$WORK/log.txt"; exit 1; }
+          pmbootstrap config ui console
+          pmbootstrap -y install --zap --password "$PMOS_PASSWORD" --add "openssh-server,usbutils,dtc,i2c-tools,evtest" || { tail -n 200 "$WORK/log.txt"; exit 1; }
+          mkdir -p out
+          EXP=$(mktemp -d)
+          pmbootstrap export "$EXP"
+          ls -la "$EXP"
+          cp -L "$EXP/boot.img" out/boot.img
+          cp -L "$EXP/$PMDEV.img" out/rootfs.img
+          cp /tmp/k/boot/dtbs/mediatek/mt6785-realme-rmx3085.dtb out/
+          cd out
+          xz -T0 -6 rootfs.img
+          sha256sum * > SHA256SUMS
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rmx3085-pmos
+          path: out/
+          retention-days: 14
+
+      - name: Log on failure
+        if: failure()
+        run: tail -n 300 "$WORK/log.txt" || true

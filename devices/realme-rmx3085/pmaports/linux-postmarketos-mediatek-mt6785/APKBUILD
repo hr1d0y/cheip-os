@@ -1,0 +1,79 @@
+# Mainline MT6785 kernel (Dinolek's mt6785-mainline tree, 7.1) with the
+# Realme 8 device tree added. Based on pmaports'
+# device/testing/linux-postmarketos-mediatek-mt6785 (6.16.4); the config is
+# that package's, brought up to 7.1 with olddefconfig plus config-additions.
+_flavor="postmarketos-mediatek-mt6785"
+pkgname=linux-$_flavor
+pkgver=7.1.0
+pkgrel=0
+pkgdesc="Mainline kernel fork for MT6785 (with Realme 8)"
+arch="aarch64"
+_carch="arm64"
+url="https://gitlab.nura.eco/mt6785-mainline/linux"
+license="GPL-2.0-only"
+options="
+	!check
+	!strip
+	!tracedeps
+	pmb:cross-native
+"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	zstd
+"
+
+_tag="7.1-r0"
+_config="config-$_flavor.$arch"
+source="
+	linux-$_tag.tar.gz::https://gitlab.nura.eco/mt6785-mainline/linux/-/archive/$_tag/linux-$_tag.tar.gz
+	$_config
+	config-additions
+	mt6785-realme-rmx3085.dts
+"
+builddir="$srcdir/linux-$_tag"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/mt6785-realme-rmx3085.dts" arch/arm64/boot/dts/mediatek/
+	grep -q mt6785-realme-rmx3085 arch/arm64/boot/dts/mediatek/Makefile ||
+		echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6785-realme-rmx3085.dtb' \
+			>> arch/arm64/boot/dts/mediatek/Makefile
+	cat "$srcdir/$_config" "$srcdir/config-additions" > .config
+	make ARCH="$_carch" LLVM=1 olddefconfig
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 HOSTLDFLAGS="-fuse-ld=lld" \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1))-$_flavor"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+
+	make dtbs_install modules_install zinstall \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot/ \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/"$_flavor"/kernel.release
+}
+
+sha512sums="SKIP"
