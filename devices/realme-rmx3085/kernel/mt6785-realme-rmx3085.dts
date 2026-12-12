@@ -35,9 +35,26 @@
 		/* needed by Little Kernel */
 		bootargs = "";
 		stdout-path = "serial0:921600n8";
+
+		/*
+		 * The boot logo buffer Realme's lk leaves on the panel (from its
+		 * log: ovl0 layer 1, BGRA8888, 1080x2400, pitch 4320). Used
+		 * until the panel has its own DRM driver.
+		 */
+		framebuffer0: framebuffer@76726000 {
+			compatible = "simple-framebuffer";
+			reg = <0 0x76726000 0 (2400 * 4320)>;
+			width = <1080>;
+			height = <2400>;
+			stride = <4320>;
+			format = "a8r8g8b8";
+		};
 	};
 
-	/* needed by Little Kernel */
+	/*
+	 * needed by Little Kernel; it adds its own regions here, the boot
+	 * logo framebuffer among them (lk halts if we declare it again)
+	 */
 	reserved-memory {
 		#address-cells = <2>;
 		#size-cells = <2>;
@@ -47,6 +64,38 @@
 	/* needed by Little Kernel */
 	scp {
 		compatible = "mediatek,scp";
+	};
+
+	/*
+	 * Read by Realme's lk (by path) to power the AMOLED panel and show
+	 * the boot logo; the pins and names are those of the stock overlay
+	 * (oplus20730 dtbo). Linux does not use them.
+	 */
+	mtkfb {
+		compatible = "mediatek,mtkfb";
+		pinctrl-names = "lcd_bias_enp1_gpio", "lcd_bias_enp0_gpio",
+				"lcd_bias_enn1_gpio", "lcd_bias_enn0_gpio",
+				"lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
+				"mode_te_te", "mode_te_bk_gpio15";
+		pinctrl-0 = <&lk_lcd_bias_enp1>;
+		pinctrl-1 = <&lk_lcd_bias_enp0>;
+		pinctrl-2 = <&lk_lcd_bias_enn1>;
+		pinctrl-3 = <&lk_lcd_bias_enn0>;
+		pinctrl-4 = <&lk_lcm_rst_out1>;
+		pinctrl-5 = <&lk_lcm_rst_out0>;
+		pinctrl-6 = <&lk_lcm_dsi_te>;
+		pinctrl-7 = <&lk_lcm_dsi_te_bk>;
+		status = "okay";
+	};
+
+	dispsys_config@14116000 {
+		compatible = "mediatek,dispsys_config";
+		pinctrl-names = "lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
+				"mode_te_te";
+		pinctrl-0 = <&lk_lcm_rst_out1>;
+		pinctrl-1 = <&lk_lcm_rst_out0>;
+		pinctrl-2 = <&lk_lcm_dsi_te>;
+		status = "okay";
 	};
 
 	volume_buttons: volume-buttons {
@@ -126,7 +175,99 @@
 	regulator-always-on;
 };
 
+/* GPU power domains: without these the whole power controller fails to
+ * probe and display, IOMMU and SMI stay deferred (same rails as begonia) */
+&mfg {
+	domain-supply = <&mt6359_vpu_buck_reg>;
+};
+
+&mfg_async {
+	domain-supply = <&mt6359_vgpu11_buck_reg>;
+};
+
+&mt6359_vgpu11_buck_reg {
+	regulator-name = "vgpu";
+	regulator-min-microvolt = <550000>;
+	regulator-max-microvolt = <875000>;
+
+	regulator-coupled-with = <&mt6359_vpu_buck_reg>;
+	regulator-coupled-max-spread = <100000>;
+};
+
+&mt6359_vpu_buck_reg {
+	regulator-name = "vsram_gpu";
+	regulator-min-microvolt = <850000>;
+	regulator-max-microvolt = <975000>;
+
+	regulator-coupled-with = <&mt6359_vgpu11_buck_reg>;
+	regulator-coupled-max-spread = <100000>;
+};
+
 &pio {
+	/* for lk's display code, see the mtkfb node */
+	lk_lcd_bias_enp1: lcd-bias-enp1-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO23__FUNC_GPIO23>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lk_lcd_bias_enp0: lcd-bias-enp0-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO23__FUNC_GPIO23>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lk_lcd_bias_enn1: lcd-bias-enn1-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO202__FUNC_GPIO202>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lk_lcd_bias_enn0: lcd-bias-enn0-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO202__FUNC_GPIO202>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lk_lcm_rst_out1: lcm-rst-out1-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO44__FUNC_GPIO44>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lk_lcm_rst_out0: lcm-rst-out0-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO44__FUNC_GPIO44>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lk_lcm_dsi_te: lcm-dsi-te {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO43__FUNC_DSI_TE>;
+			input-enable;
+		};
+	};
+
+	lk_lcm_dsi_te_bk: lcm-dsi-te-bk {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO15__FUNC_GPIO15>;
+			slew-rate = <0>;
+			bias-disable;
+		};
+	};
+
 	volume_button_pins: volume-button-pins {
 		pins-volume {
 			pinmux = <PINMUX_GPIO59__FUNC_KPCOL0>,
