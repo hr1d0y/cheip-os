@@ -19,3 +19,5 @@ CONFIG_DRM_FBDEV_EMULATION=y
 # Touch: FocalTech FT3518 on i2c0, powered by the MT6360 vtp LDO
 CONFIG_REGULATOR_MT6360=y
 CONFIG_TOUCHSCREEN_EDT_FT5X06=y
+# No BTF: pahole crashes on the CI now and then, and the phone needs no BPF type info
+# CONFIG_DEBUG_INFO_BTF is not set
