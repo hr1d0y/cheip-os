@@ -72,6 +72,8 @@ jobs:
           cp -L "$EXP/boot.img" out/boot.img
           cp -L "$EXP/$PMDEV.img" out/rootfs.img
           cp /tmp/k/boot/dtbs/mediatek/mt6785-realme-rmx3085.dtb out/
+          # the kernel package too: installed with apk, the modules match the kernel
+          cp "$(find "$WORK/packages" -name 'linux-postmarketos-mediatek-mt6785-*.apk' | head -n1)" out/
           cd out
           xz -T0 -6 rootfs.img
           sha256sum * > SHA256SUMS

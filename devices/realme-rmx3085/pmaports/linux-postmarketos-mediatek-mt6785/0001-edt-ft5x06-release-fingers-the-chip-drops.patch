@@ -1,0 +1,30 @@
+From: hr1d0y <hr1d0y@users.noreply.github.com>
+Subject: [PATCH] Input: edt-ft5x06 - release fingers the chip stops reporting
+
+The FocalTech FT3518 on the Realme 8 does not always send a TOUCH_UP event
+for a lifted finger: the finger is just missing from the next report. The
+slot then stays down, and the next tap is taken as the same finger moving.
+Drop slots not reported in a frame.
+
+---
+--- a/drivers/input/touchscreen/edt-ft5x06.c	2026-12-12 17:15:24
++++ b/drivers/input/touchscreen/edt-ft5x06.c	2026-12-12 17:15:35
+@@ -339,7 +339,8 @@
+ 					       x, y, true);
+ 	}
+ 
+-	input_mt_report_pointer_emulation(tsdata->input, true);
++	/* release fingers the chip no longer lists (it may send no UP event) */
++	input_mt_sync_frame(tsdata->input);
+ 	input_sync(tsdata->input);
+ 
+ out:
+@@ -1300,7 +1301,7 @@
+ 	touchscreen_parse_properties(input, true, &tsdata->prop);
+ 
+ 	error = input_mt_init_slots(input, tsdata->max_support_points,
+-				    INPUT_MT_DIRECT);
++				    INPUT_MT_DIRECT | INPUT_MT_DROP_UNUSED);
+ 	if (error) {
+ 		dev_err(&client->dev, "Unable to init MT slots.\n");
+ 		return error;
