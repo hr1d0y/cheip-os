@@ -29,7 +29,8 @@ jobs:
 
       - name: pmbootstrap
         run: |
-          sudo apt-get update -qq
+          # a third-party apt mirror on the runner (e.g. Microsoft) can fail: not ours
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq git openssl python3 kpartx xz-utils
           git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
           mkdir -p "$HOME/.local/bin"
