@@ -71,7 +71,7 @@
 	 * the boot logo; the pins and names are those of the stock overlay
 	 * (oplus20730 dtbo). Linux does not use them.
 	 */
-	mtkfb {
+	mtkfb: mtkfb {
 		compatible = "mediatek,mtkfb";
 		pinctrl-names = "lcd_bias_enp1_gpio", "lcd_bias_enp0_gpio",
 				"lcd_bias_enn1_gpio", "lcd_bias_enn0_gpio",
@@ -88,7 +88,7 @@
 		status = "okay";
 	};
 
-	dispsys_config@14116000 {
+	dispsys_config: dispsys_config@14116000 {
 		compatible = "mediatek,dispsys_config";
 		pinctrl-names = "lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
 				"mode_te_te";
@@ -317,3 +317,28 @@
 &ufsphy {
 	status = "okay";
 };
+
+/*
+ * Until the panel has a DRM driver, Linux keeps its hands off the display
+ * hardware and simpledrm draws into the framebuffer lk left running;
+ * probing these resets the pipeline and the AMOLED fades to white.
+ */
+&mipi_tx0 { status = "disabled"; };
+&mmsys { status = "disabled"; };
+&mutex { status = "disabled"; };
+&ovl0 { status = "disabled"; };
+&ovl_2l0 { status = "disabled"; };
+&ovl_2l1 { status = "disabled"; };
+&rdma0 { status = "disabled"; };
+&rdma1 { status = "disabled"; };
+&color0 { status = "disabled"; };
+&ccorr0 { status = "disabled"; };
+&aal0 { status = "disabled"; };
+&gamma0 { status = "disabled"; };
+&dither0 { status = "disabled"; };
+&postmask0 { status = "disabled"; };
+&dsi0 { status = "disabled"; };
+&iommu { status = "disabled"; };
+&smi_common { status = "disabled"; };
+&larb0 { status = "disabled"; };
+&larb1 { status = "disabled"; };

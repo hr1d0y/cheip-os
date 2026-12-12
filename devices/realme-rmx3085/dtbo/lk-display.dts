@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * dtbo partition for the Realme 8 (RMX3085) running mainline Linux.
+ *
+ * Realme's lk applies the dtbo partition to its own built-in device tree
+ * ("lk_main_dtb") and reads the panel's power and reset pins from it
+ * before it draws the boot logo. These are the display fragments of the
+ * stock oplus20730 overlay and nothing else: without them lk cannot
+ * power the AMOLED and the screen stays dark until Linux has a panel
+ * driver. The kernel's own dtb carries the same labels, so applying this
+ * overlay there is harmless too.
+ */
+/dts-v1/;
+/plugin/;
+
+&pio {
+	mtkfb_pins_lcd_bias_enp1: lcd_bias_enp1_gpio {
+		pins_cmd_dat {
+			pinmux = <0x1700>;	/* GPIO23 */
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	mtkfb_pins_lcd_bias_enp0: lcd_bias_enp0_gpio {
+		pins_cmd_dat {
+			pinmux = <0x1700>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	mtkfb_pins_lcd_bias_enn1: lcd_bias_enn1_gpio {
+		pins_cmd_dat {
+			pinmux = <0xca00>;	/* GPIO202 */
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	mtkfb_pins_lcd_bias_enn0: lcd_bias_enn0_gpio {
+		pins_cmd_dat {
+			pinmux = <0xca00>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	mtkfb_pins_lcm_rst_out1_gpio: lcm_rst_out1_gpio {
+		pins_cmd_dat {
+			pinmux = <0x2c00>;	/* GPIO44 */
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	mtkfb_pins_lcm_rst_out0_gpio: lcm_rst_out0_gpio {
+		pins_cmd_dat {
+			pinmux = <0x2c00>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	mtkfb_pins_lcm_dsi_te: lcm_dsi_te {
+		pins_cmd_dat {
+			pinmux = <0x2b01>;	/* GPIO43, DSI_TE */
+			input-enable;
+		};
+	};
+
+	mtkfb_pins_lcm_dsi_te_bk: lcm_dsi_te_bk {
+		pins_cmd_dat {
+			pinmux = <0xf00>;	/* GPIO15 */
+			slew-rate = <0>;
+			bias-disable;
+		};
+	};
+};
+
+&mtkfb {
+	pinctrl-names = "lcd_bias_enp1_gpio", "lcd_bias_enp0_gpio",
+			"lcd_bias_enn1_gpio", "lcd_bias_enn0_gpio",
+			"lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
+			"mode_te_te", "mode_te_bk_gpio15";
+	pinctrl-0 = <&mtkfb_pins_lcd_bias_enp1>;
+	pinctrl-1 = <&mtkfb_pins_lcd_bias_enp0>;
+	pinctrl-2 = <&mtkfb_pins_lcd_bias_enn1>;
+	pinctrl-3 = <&mtkfb_pins_lcd_bias_enn0>;
+	pinctrl-4 = <&mtkfb_pins_lcm_rst_out1_gpio>;
+	pinctrl-5 = <&mtkfb_pins_lcm_rst_out0_gpio>;
+	pinctrl-6 = <&mtkfb_pins_lcm_dsi_te>;
+	pinctrl-7 = <&mtkfb_pins_lcm_dsi_te_bk>;
+	status = "okay";
+	oplus_display_twelvebits_support;
+	oplus_display_hbm_support;
+	oplus_display_aod_support;
+	oplus_display_fppress_support;
+	oplus_display_aodlight_support;
+	oplus_display_aod_ramless_support;
+	oplus_display_normal_max_brightness = <0x7ff>;
+};
+
+&dispsys_config {
+	pinctrl-names = "lcm_rst_out1_gpio", "lcm_rst_out0_gpio", "mode_te_te";
+	pinctrl-0 = <&mtkfb_pins_lcm_rst_out1_gpio>;
+	pinctrl-1 = <&mtkfb_pins_lcm_rst_out0_gpio>;
+	pinctrl-2 = <&mtkfb_pins_lcm_dsi_te>;
+	status = "okay";
+};

@@ -25,13 +25,14 @@ cp "$DTS" "$KT/arch/arm64/boot/dts/mediatek/"
 clang -E -P -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
 	-I "$KT/include" -I "$KT/arch/arm64/boot/dts/mediatek" \
 	"$KT/arch/arm64/boot/dts/mediatek/mt6785-realme-rmx3085.dts" -o "$W/dts.pp"
-dtc -q -I dts -O dtb -o "$W/dtb" "$W/dts.pp"
+dtc -q -@ -I dts -O dtb -o "$W/dtb" "$W/dts.pp"
 echo "dtb: $(wc -c < "$W/dtb") bytes"
 
 python3 -I "$TOOLS/unpack_bootimg.py" --boot_img "$IN" --out "$W/in" >/dev/null
 # keep the pmOS root partition UUIDs from the CI image's command line
-UUIDS=$(python3 -I "$TOOLS/unpack_bootimg.py" --boot_img "$IN" --out "$W/x" |
-	sed -n 's/^command line args: //p' | tr ' ' '\n' | grep '^pmos_' | tr '\n' ' ')
+# (or set UUIDS to those of the rootfs already on the phone)
+UUIDS=${UUIDS:-$(python3 -I "$TOOLS/unpack_bootimg.py" --boot_img "$IN" --out "$W/x" |
+	sed -n 's/^command line args: //p' | tr ' ' '\n' | grep '^pmos_' | tr '\n' ' ')}
 echo '/dts-v1/;/{};' | dtc -q -I dts -O dtb -o "$W/empty.dtb"
 
 (cd "$TOOLS" && python3 -I mkbootimg.py --header_version 2 \
