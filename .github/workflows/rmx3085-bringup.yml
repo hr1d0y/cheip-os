@@ -62,7 +62,7 @@ jobs:
           pmbootstrap config device "$PMDEV" || { tail -n 60 "$WORK/log.txt"; exit 1; }
           pmbootstrap config ui console
           # Cheip OS runs on OpenRC (its services are init.d scripts)
-          pmbootstrap config systemd never
+          pmbootstrap config service_manager openrc
           pmbootstrap -y install --zap --password "$PMOS_PASSWORD" --add "openssh-server,usbutils,dtc,i2c-tools,evtest" || { tail -n 200 "$WORK/log.txt"; exit 1; }
           mkdir -p out
           EXP=$(mktemp -d)
