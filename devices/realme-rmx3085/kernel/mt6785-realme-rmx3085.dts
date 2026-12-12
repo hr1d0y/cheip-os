@@ -203,7 +203,98 @@
 	regulator-coupled-max-spread = <100000>;
 };
 
+/*
+ * Touch: FocalTech FT3518 (0x38) or Goodix GT9886 (0x5d), depending on the
+ * batch; interrupt on GPIO1, reset on GPIO2, power from the MT6360 vtp LDO
+ * (always on from the bootloader).
+ */
+&i2c0 {
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+	status = "okay";
+
+	/* the FocalTech batch; a Goodix GT9886 batch answers at 0x5d instead */
+	touchscreen@38 {
+		compatible = "focaltech,ft3518";
+		reg = <0x38>;
+		interrupts-extended = <&pio 1 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&pio 2 GPIO_ACTIVE_LOW>;
+		vcc-supply = <&mt6360_vtp_reg>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_pins>;
+		touchscreen-size-x = <1080>;
+		touchscreen-size-y = <2400>;
+	};
+};
+
+/* MT6360 sub-PMIC (charger, LDOs): only its regulators for now */
+&i2c5 {
+	clock-frequency = <3400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c5_pins>;
+	status = "okay";
+
+	pmic@34 {
+		compatible = "mediatek,mt6360";
+		reg = <0x34>;
+		interrupts-extended = <&pio 24 IRQ_TYPE_EDGE_FALLING>;
+		interrupt-names = "IRQB";
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&mt6360_pins>;
+
+		regulator {
+			compatible = "mediatek,mt6360-regulator";
+
+			/* touch panel supply (3.0 V on the stock firmware) */
+			mt6360_vtp_reg: ldo2 {
+				regulator-name = "vtp";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3000000>;
+				regulator-always-on;
+			};
+		};
+	};
+};
+
 &pio {
+	i2c5_pins: i2c5-pins {
+		pins-bus {
+			pinmux = <PINMUX_GPIO28__FUNC_SCL5>,
+				 <PINMUX_GPIO29__FUNC_SDA5>;
+			bias-pull-up;
+		};
+	};
+
+	/* the bootloader leaves GPIO24 an output: input-schmitt-enable makes it an input */
+	mt6360_pins: mt6360-pins {
+		pins-interrupt {
+			pinmux = <PINMUX_GPIO24__FUNC_GPIO24>;
+			bias-pull-up;
+			input-enable;
+			input-schmitt-enable;
+		};
+	};
+
+	touch_pins: touch-pins {
+		pins-interrupt {
+			pinmux = <PINMUX_GPIO1__FUNC_GPIO1>;
+			bias-pull-up;
+			input-enable;
+			input-schmitt-enable;
+		};
+	};
+
+	i2c0_pins: i2c0-pins {
+		pins-bus {
+			pinmux = <PINMUX_GPIO51__FUNC_SCL0>,
+				 <PINMUX_GPIO52__FUNC_SDA0>;
+			bias-pull-up;
+		};
+	};
+
 	/* for lk's display code, see the mtkfb node */
 	lk_lcd_bias_enp1: lcd-bias-enp1-gpio {
 		pins_cmd_dat {
